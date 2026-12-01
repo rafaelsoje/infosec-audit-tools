@@ -28,11 +28,14 @@ Desenvolvido por **[Rafael Soje](https://rafaelsoje.com)** — Pós-graduado em 
 ```text
 infosec-audit-tools/
 ├── recon/
+│   ├── dnssec_caa_auditor.py              # Auditoria defensiva de DNSSEC, registros CAA e segurança de zona
 │   ├── domain_availability_checker.py     # Reconhecimento assíncrono via RDAP e resolução DNS
 │   ├── email_security_auditor.py          # Auditoria defensiva de e-mail (SPF, DMARC, DKIM, anti-spoofing)
 │   ├── http_security_headers_auditor.py   # Auditoria defensiva de cabeçalhos HTTP com scoring OWASP
 │   ├── ssl_tls_security_auditor.py        # Auditoria passiva de SSL/TLS, Ciphers e certificados X.509
 │   └── subdomain_recon_crtsh.py           # Descoberta passiva de subdomínios via CT Logs (crt.sh)
+├── tests/
+│   └── test_audit_modules.py              # Testes automatizados de validação de parsers e pontuação
 ├── wordpress/
 │   ├── really_simple_security_detector.py # Auditoria passiva de headers e detecção de versões
 │   └── cve_2024_10924_poc.py              # PoC e guia de remediação para CVE-2024-10924
@@ -132,6 +135,21 @@ Mapeador passivo de subdomínios utilizando Certificate Transparency (CT Logs):
 ```bash
 # Mapear e testar resolução DNS ativa:
 python3 recon/subdomain_recon_crtsh.py exemplo.com.br --resolve -o subdominios.csv
+```
+
+#### `dnssec_caa_auditor.py`
+Auditor defensivo de conformidade de DNSSEC, registros CAA e segurança de zona:
+* Valida o status do DNSSEC (RFC 4033, 4034, 4035) via DoH (flag AD, registros DNSKEY e DS).
+* Audita registros CAA (RFC 8659) para prevenir a emissão indevida de certificados SSL/TLS.
+* Avalia diretivas de controle `issue`, `issuewild` e relatórios de incidentes via `iodef`.
+* Calcula pontuação de segurança técnica (0 a 100) e nota de conformidade de A+ a F com guia de remediação.
+
+```bash
+# Executar auditoria de DNSSEC e CAA com relatório no terminal:
+python3 recon/dnssec_caa_auditor.py exemplo.com.br
+
+# Exportar relatório estruturado em JSON:
+python3 recon/dnssec_caa_auditor.py exemplo.com.br --json
 ```
 
 ---

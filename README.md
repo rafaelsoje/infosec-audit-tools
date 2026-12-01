@@ -28,11 +28,14 @@ Developed by **[Rafael Soje](https://rafaelsoje.com)** — Postgraduate in Infor
 ```text
 infosec-audit-tools/
 ├── recon/
+│   ├── dnssec_caa_auditor.py              # Passive DNSSEC, CAA & Zone Security posture auditor
 │   ├── domain_availability_checker.py     # Asynchronous RDAP and DNS lookup reconnaissance
 │   ├── email_security_auditor.py          # Defensive email security auditing (SPF, DMARC, DKIM, anti-spoofing)
 │   ├── http_security_headers_auditor.py   # Defensive HTTP security header auditing with OWASP scoring
 │   ├── ssl_tls_security_auditor.py        # Passive SSL/TLS cipher and X.509 certificate auditing
 │   └── subdomain_recon_crtsh.py           # Passive subdomain discovery via CT Logs (crt.sh)
+├── tests/
+│   └── test_audit_modules.py              # Automated unit tests for parsers, validators, and risk scorers
 ├── wordpress/
 │   ├── really_simple_security_detector.py # Passive security header audit and plugin version detection
 │   └── cve_2024_10924_poc.py              # Proof of Concept and remediation guide for CVE-2024-10924
@@ -132,6 +135,21 @@ Passive subdomain enumeration leveraging Certificate Transparency (CT Logs):
 ```bash
 # Enumerate subdomains and test active DNS resolution:
 python3 recon/subdomain_recon_crtsh.py example.com --resolve -o subdomains.csv
+```
+
+#### `dnssec_caa_auditor.py`
+Passive DNSSEC, CAA & Zone Security posture auditor:
+* Validates DNSSEC status (RFC 4033, 4034, 4035) via DoH queries (AD flag, DNSKEY, and DS records).
+* Audits CAA records (RFC 8659) to prevent fraudulent SSL/TLS certificate issuance.
+* Evaluates `issue`, `issuewild`, and `iodef` incident reporting directives.
+* Calculates technical security score (0-100) and letter grade (A+ through F) with remediation advice.
+
+```bash
+# Run DNSSEC and CAA audit with terminal report:
+python3 recon/dnssec_caa_auditor.py example.com
+
+# Export structured JSON report:
+python3 recon/dnssec_caa_auditor.py example.com --json
 ```
 
 ---
