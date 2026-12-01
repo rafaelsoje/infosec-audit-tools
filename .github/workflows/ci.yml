@@ -28,11 +28,11 @@ jobs:
         run: |
           echo "[+] Validating Python syntax with py_compile..."
           python3 -m py_compile recon/*.py wordpress/*.py tests/*.py
-          echo "[✔] All Python modules compiled successfully."
+          echo "[OK] All Python modules compiled successfully."
 
       - name: Run Automated Unit Tests
         run: |
           echo "[+] Executing unit test suite..."
           python3 -m unittest discover -s tests -v
-          echo "[✔] All unit tests passed successfully."
+          echo "[OK] All unit tests passed successfully."
 

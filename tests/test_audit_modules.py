@@ -39,6 +39,30 @@ class TestDnssecCaaAuditor(unittest.TestCase):
         self.assertEqual(res["tag"], "iodef")
         self.assertEqual(res["value"], "mailto:security@example.com")
 
+    def test_parse_caa_data_rfc3597_hex(self):
+        # 00 05 "issue" "letsencrypt.org"
+        hex_payload = "0005" + "issue".encode("ascii").hex() + "letsencrypt.org".encode("ascii").hex()
+        length = len(bytes.fromhex(hex_payload))
+        data = f"\\# {length} {hex_payload}"
+        res = parse_caa_data(data)
+        self.assertEqual(res["flag"], "0")
+        self.assertEqual(res["tag"], "issue")
+        self.assertEqual(res["value"], "letsencrypt.org")
+
+    def test_calculate_score_forbid_all_caa(self):
+        dnssec = {"status": "SECURE", "authenticated_data": True}
+        caa = {
+            "configured": True,
+            "issue": [";"],
+            "issuewild": [],
+            "iodef": "mailto:sec@example.com",
+        }
+        score, grade, findings, recs = calculate_dnssec_score(dnssec, caa)
+        self.assertEqual(score, 100)
+        self.assertEqual(grade, "A+")
+        self.assertTrue(any("forbid all certificate issuance" in f for f in findings))
+        self.assertEqual(len(recs), 0)
+
     def test_calculate_score_optimal(self):
         dnssec = {"status": "SECURE", "authenticated_data": True}
         caa = {

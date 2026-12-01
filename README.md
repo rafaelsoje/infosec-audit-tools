@@ -1,6 +1,7 @@
 # InfoSec Audit & Reconnaissance Tools
 
 [![CI](https://github.com/rafaelsoje/infosec-audit-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaelsoje/infosec-audit-tools/actions)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)](https://github.com/rafaelsoje/infosec-audit-tools/releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![Security: InfoSec](https://img.shields.io/badge/Domain-Information%20Security-red)](https://rafaelsoje.com)
 [![AsyncIO](https://img.shields.io/badge/Networking-AsyncIO%20%2F%20RDAP-green)](https://docs.python.org/3/library/asyncio.html)
@@ -41,6 +42,7 @@ infosec-audit-tools/
 │   └── cve_2024_10924_poc.py              # Proof of Concept and remediation guide for CVE-2024-10924
 ├── requirements.txt                       # Project dependencies (aiohttp, requests)
 ├── LICENSE                                # MIT License
+├── SECURITY.md                            # Responsible vulnerability disclosure policy
 ├── README.md                              # English documentation and usage guides
 └── README.pt-br.md                        # Portuguese documentation
 ```

@@ -50,8 +50,27 @@ def query_doh(name: str, record_type: str, dnssec: bool = False, timeout: int = 
 
 
 def parse_caa_data(data_str: str) -> Dict[str, Any]:
-    """Parse raw CAA record string into structured directives."""
-    cleaned = data_str.strip().strip('"')
+    """Parse raw CAA record string (presentation or RFC 3597 hex wire format) into structured directives."""
+    cleaned = data_str.strip()
+
+    # Decode RFC 3597 hexadecimal wire format: "\# <len> <hex bytes>"
+    if cleaned.startswith("\\#"):
+        hex_parts = cleaned.split()
+        if len(hex_parts) >= 3:
+            hex_payload = "".join(hex_parts[2:])
+            try:
+                raw_bytes = bytes.fromhex(hex_payload)
+                if len(raw_bytes) >= 2:
+                    flag = str(raw_bytes[0])
+                    tag_len = raw_bytes[1]
+                    if len(raw_bytes) >= 2 + tag_len:
+                        tag = raw_bytes[2 : 2 + tag_len].decode("ascii", errors="ignore").lower()
+                        val = raw_bytes[2 + tag_len :].decode("utf-8", errors="ignore").strip().strip('"')
+                        return {"flag": flag, "tag": tag, "value": val}
+            except ValueError:
+                pass
+
+    cleaned = cleaned.strip('"')
     parts = cleaned.split(None, 2)
     if len(parts) >= 3:
         flag, tag, val = parts[0], parts[1].lower(), parts[2].strip().strip('"')
@@ -151,14 +170,19 @@ def calculate_score(dnssec_data: Dict[str, Any], caa_data: Dict[str, Any]) -> Tu
     # CAA Scoring (Max 45 points)
     if caa_data.get("configured"):
         score += 30
-        findings.append(f"CAA records configured. Restricting issuance to: {', '.join(caa_data['issue']) if caa_data['issue'] else 'None'}.")
+        issue_list = caa_data.get("issue", [])
+        forbids_all = len(issue_list) > 0 and all(item.strip() == ";" for item in issue_list)
+        if forbids_all:
+            findings.append("CAA records explicitly forbid all certificate issuance (issue ';').")
+        else:
+            findings.append(f"CAA records configured. Restricting issuance to: {', '.join(issue_list) if issue_list else 'None'}.")
         if caa_data.get("iodef"):
             score += 15
             findings.append(f"CAA iodef reporting configured: {caa_data['iodef']}.")
         else:
             recommendations.append("Add a CAA 'iodef' record to receive alerts on unauthorized certificate requests.")
 
-        if not caa_data.get("issuewild") and caa_data.get("issue"):
+        if not forbids_all and not caa_data.get("issuewild") and issue_list:
             recommendations.append("Consider setting 'issuewild' explicitly if wildcard certificate restrictions are desired.")
     else:
         findings.append("No CAA records found. Any public Certificate Authority can issue certificates for this domain.")
