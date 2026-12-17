@@ -30,6 +30,7 @@ Developed by **[Rafael Soje](https://rafaelsoje.com)** — Postgraduate in Infor
 infosec-audit-tools/
 ├── recon/
 │   ├── dnssec_caa_auditor.py              # Passive DNSSEC, CAA & Zone Security posture auditor
+│   ├── security_txt_auditor.py            # RFC 9116 security.txt & robots.txt exposure auditor
 │   ├── domain_availability_checker.py     # Asynchronous RDAP and DNS lookup reconnaissance
 │   ├── email_security_auditor.py          # Defensive email security auditing (SPF, DMARC, DKIM, anti-spoofing)
 │   ├── http_security_headers_auditor.py   # Defensive HTTP security header auditing with OWASP scoring
@@ -152,6 +153,13 @@ python3 recon/dnssec_caa_auditor.py example.com
 
 # Export structured JSON report:
 python3 recon/dnssec_caa_auditor.py example.com --json
+```
+
+#### `security_txt_auditor.py`
+Audits RFC 9116 `security.txt` compliance (`Contact`, `Expires`, `Encryption`, `Policy`, `Canonical`) and checks `/robots.txt` for sensitive path disclosures:
+```bash
+python3 recon/security_txt_auditor.py example.com
+python3 recon/security_txt_auditor.py example.com --json
 ```
 
 ---
