@@ -162,5 +162,77 @@ class TestEmailSecurityAuditor(unittest.TestCase):
         self.assertEqual(calculate_email_grade(20), "F")
 
 
+from recon.security_txt_auditor import (
+    analyze_robots_txt,
+    calculate_security_txt_score,
+    normalize_base_url,
+    parse_security_txt,
+)
+
+
+class TestSecurityTxtAuditor(unittest.TestCase):
+    def test_normalize_base_url(self):
+        self.assertEqual(normalize_base_url("example.com/"), "https://example.com")
+        self.assertEqual(normalize_base_url("http://example.com:8080/path"), "http://example.com:8080")
+
+    def test_parse_security_txt_valid(self):
+        from datetime import datetime, timezone
+
+        sample = (
+            "Contact: mailto:security@example.com\n"
+            "Expires: 2027-01-01T00:00:00Z\n"
+            "Encryption: https://example.com/pgp-key.txt\n"
+            "Policy: https://example.com/security-policy\n"
+            "Canonical: https://example.com/.well-known/security.txt\n"
+        )
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        parsed = parse_security_txt(sample, now=now)
+        self.assertTrue(parsed["has_contact"])
+        self.assertTrue(parsed["expires_valid"])
+        self.assertFalse(parsed["expired"])
+        self.assertTrue(parsed["has_encryption"])
+        self.assertTrue(parsed["has_policy"])
+        self.assertTrue(parsed["has_canonical"])
+
+    def test_parse_security_txt_expired(self):
+        from datetime import datetime, timezone
+
+        sample = "Contact: mailto:sec@example.com\nExpires: 2025-01-01T00:00:00Z\n"
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        parsed = parse_security_txt(sample, now=now)
+        self.assertTrue(parsed["expires_valid"])
+        self.assertTrue(parsed["expired"])
+
+    def test_analyze_robots_txt_sensitive_paths(self):
+        robots = (
+            "User-agent: *\n"
+            "Disallow: /.env\n"
+            "Disallow: /admin/\n"
+            "Disallow: /assets/\n"
+        )
+        info = analyze_robots_txt(robots)
+        self.assertEqual(info["disallow_count"], 3)
+        self.assertEqual(info["sensitive_hits"], ["/.env", "/admin/"])
+
+    def test_calculate_security_txt_score(self):
+        from datetime import datetime, timezone
+
+        sample = (
+            "Contact: mailto:security@example.com\n"
+            "Expires: 2027-01-01T00:00:00Z\n"
+            "Encryption: https://example.com/pgp.txt\n"
+            "Policy: https://example.com/policy\n"
+            "Canonical: https://example.com/.well-known/security.txt\n"
+        )
+        parsed = parse_security_txt(sample, now=datetime(2026, 12, 17, tzinfo=timezone.utc))
+        score, grade = calculate_security_txt_score(parsed, {"sensitive_hits": []})
+        self.assertEqual(score, 100)
+        self.assertEqual(grade, "A")
+
+        score_missing, grade_missing = calculate_security_txt_score(None, None)
+        self.assertEqual(score_missing, 0)
+        self.assertEqual(grade_missing, "F")
+
+
 if __name__ == "__main__":
     unittest.main()
