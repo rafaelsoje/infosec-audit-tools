@@ -31,6 +31,7 @@ infosec-audit-tools/
 ├── recon/
 │   ├── dnssec_caa_auditor.py              # Passive DNSSEC, CAA & Zone Security posture auditor
 │   ├── security_txt_auditor.py            # RFC 9116 security.txt & robots.txt exposure auditor
+│   ├── cors_security_auditor.py           # CORS misconfiguration defensive auditor
 │   ├── domain_availability_checker.py     # Asynchronous RDAP and DNS lookup reconnaissance
 │   ├── email_security_auditor.py          # Defensive email security auditing (SPF, DMARC, DKIM, anti-spoofing)
 │   ├── http_security_headers_auditor.py   # Defensive HTTP security header auditing with OWASP scoring
@@ -160,6 +161,13 @@ Audits RFC 9116 `security.txt` compliance (`Contact`, `Expires`, `Encryption`, `
 ```bash
 python3 recon/security_txt_auditor.py example.com
 python3 recon/security_txt_auditor.py example.com --json
+```
+
+#### `cors_security_auditor.py`
+Audits HTTP endpoints for CORS misconfigurations (arbitrary origin reflection, `null` origin acceptance, and wildcard `*` with `Allow-Credentials: true`):
+```bash
+python3 recon/cors_security_auditor.py https://example.com/api
+python3 recon/cors_security_auditor.py https://example.com/api --json
 ```
 
 ---

@@ -234,5 +234,54 @@ class TestSecurityTxtAuditor(unittest.TestCase):
         self.assertEqual(grade_missing, "F")
 
 
+from recon.cors_security_auditor import (
+    calculate_cors_score,
+    evaluate_cors_headers,
+    normalize_target_url,
+)
+
+
+class TestCorsSecurityAuditor(unittest.TestCase):
+    def test_normalize_target_url(self):
+        self.assertEqual(normalize_target_url("example.com"), "https://example.com")
+        self.assertEqual(normalize_target_url("http://api.example.com/v1"), "http://api.example.com/v1")
+
+    def test_evaluate_cors_reflected_with_credentials(self):
+        headers = {
+            "Access-Control-Allow-Origin": "https://evil.example.com",
+            "Access-Control-Allow-Credentials": "true",
+        }
+        res = evaluate_cors_headers(headers, "https://evil.example.com")
+        self.assertTrue(res["reflected"])
+        self.assertTrue(res["allow_credentials"])
+        self.assertTrue(any("HIGH:" in f for f in res["findings"]))
+
+    def test_evaluate_cors_wildcard_with_credentials(self):
+        headers = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Credentials": "true",
+        }
+        res = evaluate_cors_headers(headers, "https://evil.example.com")
+        self.assertTrue(res["wildcard"])
+        self.assertTrue(any("CRITICAL:" in f for f in res["findings"]))
+
+    def test_evaluate_cors_null_origin(self):
+        headers = {"Access-Control-Allow-Origin": "null"}
+        res = evaluate_cors_headers(headers, "null")
+        self.assertTrue(res["null_allowed"])
+        self.assertTrue(any("MEDIUM:" in f for f in res["findings"]))
+
+    def test_calculate_cors_score(self):
+        clean_score, clean_grade = calculate_cors_score([{"findings": []}])
+        self.assertEqual(clean_score, 100)
+        self.assertEqual(clean_grade, "A")
+
+        bad_score, bad_grade = calculate_cors_score([
+            {"findings": ["CRITICAL: Wildcard", "HIGH: Reflected"]}
+        ])
+        self.assertEqual(bad_score, 15)
+        self.assertEqual(bad_grade, "F")
+
+
 if __name__ == "__main__":
     unittest.main()
