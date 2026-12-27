@@ -30,6 +30,9 @@ Desenvolvido por **[Rafael Soje](https://rafaelsoje.com)** — Pós-graduado em 
 infosec-audit-tools/
 ├── recon/
 │   ├── dnssec_caa_auditor.py              # Auditoria defensiva de DNSSEC, registros CAA e segurança de zona
+│   ├── security_txt_auditor.py            # Auditor RFC 9116 de security.txt e exposição em robots.txt
+│   ├── cors_security_auditor.py           # Auditor defensivo de má configuração de CORS
+│   ├── full_domain_audit.py               # Orquestrador de auditoria passiva consolidada (Markdown/JSON/CSV/HTML)
 │   ├── domain_availability_checker.py     # Reconhecimento assíncrono via RDAP e resolução DNS
 │   ├── email_security_auditor.py          # Auditoria defensiva de e-mail (SPF, DMARC, DKIM, anti-spoofing)
 │   ├── http_security_headers_auditor.py   # Auditoria defensiva de cabeçalhos HTTP com scoring OWASP
@@ -38,6 +41,7 @@ infosec-audit-tools/
 ├── tests/
 │   └── test_audit_modules.py              # Testes automatizados de validação de parsers e pontuação
 ├── wordpress/
+│   ├── wp_exposure_auditor.py             # Auditor passivo de exposição WordPress (xmlrpc, REST users, backups)
 │   ├── really_simple_security_detector.py # Auditoria passiva de headers e detecção de versões
 │   └── cve_2024_10924_poc.py              # PoC e guia de remediação para CVE-2024-10924
 ├── requirements.txt                       # Dependências do projeto (aiohttp, requests)
