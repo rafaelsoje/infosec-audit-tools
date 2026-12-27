@@ -4,7 +4,13 @@ Full Passive Domain Security Audit Orchestrator
 Author: Rafael Soje (https://github.com/rafaelsoje)
 
 Runs passive defensive auditors against a target domain and generates a
-consolidated Markdown or JSON posture report.
+consolidated Markdown or JSON posture report covering:
+- HTTP Security Headers
+- Email Security (SPF, DMARC, DKIM, MX)
+- DNSSEC & CAA
+- RFC 9116 security.txt & robots.txt
+- CORS Misconfigurations
+- WordPress Exposure (optional --wordpress)
 """
 
 import argparse
@@ -12,6 +18,9 @@ import json
 import sys
 
 from recon.cors_security_auditor import audit_cors
+from recon.dnssec_caa_auditor import audit_domain as audit_dnssec_caa
+from recon.email_security_auditor import audit_domain_email_security, clean_domain
+from recon.http_security_headers_auditor import audit_url as audit_http_headers
 from recon.security_txt_auditor import audit_target as audit_security_txt
 from wordpress.wp_exposure_auditor import audit_wordpress
 
@@ -47,23 +56,41 @@ def format_markdown_report(report: dict) -> str:
         "| :--- | :---: | :---: |",
     ]
     for name, mod in report["modules"].items():
-        lines.append(f"| `{name}` | {mod['score']}/100 | {mod['grade']} |")
+        score = mod.get("score", 0)
+        grade = mod.get("grade", "N/A")
+        lines.append(f"| `{name}` | {score}/100 | {grade} |")
     return "\n".join(lines)
 
 
+def _safe_run(fn, *args, **kwargs) -> dict:
+    try:
+        res = fn(*args, **kwargs)
+        if isinstance(res, dict):
+            return res
+    except Exception as exc:
+        return {"score": 0, "grade": "F", "error": str(exc)}
+    return {"score": 0, "grade": "F", "error": "Unexpected result"}
+
+
 def run_full_audit(target: str, include_wp: bool = False, timeout: int = 8) -> dict:
-    """Execute passive audit modules against a target domain."""
+    """Execute all passive audit modules against a target domain."""
+    domain = clean_domain(target)
+    url = target if target.startswith(("http://", "https://")) else f"https://{domain}"
+
     modules: dict[str, dict] = {
-        "security_txt_robots": audit_security_txt(target, timeout=timeout),
-        "cors_security": audit_cors(target, timeout=timeout),
+        "http_security_headers": _safe_run(audit_http_headers, url, timeout=timeout),
+        "email_security": _safe_run(audit_domain_email_security, domain, timeout=timeout),
+        "dnssec_caa": _safe_run(audit_dnssec_caa, domain),
+        "security_txt_robots": _safe_run(audit_security_txt, url, timeout=timeout),
+        "cors_security": _safe_run(audit_cors, url, timeout=timeout),
     }
     if include_wp:
-        modules["wordpress_exposure"] = audit_wordpress(target, timeout=timeout)
+        modules["wordpress_exposure"] = _safe_run(audit_wordpress, url, timeout=timeout)
 
-    scores = [m["score"] for m in modules.values()]
+    scores = [int(m.get("score", 0)) for m in modules.values()]
     overall_score, overall_grade = compute_overall_grade(scores)
     return {
-        "target": target,
+        "target": domain,
         "overall_score": overall_score,
         "overall_grade": overall_grade,
         "modules": modules,
