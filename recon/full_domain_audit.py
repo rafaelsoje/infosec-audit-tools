@@ -14,6 +14,9 @@ consolidated Markdown or JSON posture report covering:
 """
 
 import argparse
+import csv
+import html
+import io
 import json
 import sys
 
@@ -62,6 +65,38 @@ def format_markdown_report(report: dict) -> str:
     return "\n".join(lines)
 
 
+def format_csv_report(report: dict) -> str:
+    """Render module scores as CSV."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["target", "module", "score", "grade"])
+    for name, mod in report["modules"].items():
+        writer.writerow([report["target"], name, mod.get("score", 0), mod.get("grade", "N/A")])
+    return buf.getvalue().strip()
+
+
+def format_html_report(report: dict) -> str:
+    """Render a standalone HTML posture report."""
+    target = html.escape(str(report["target"]))
+    rows = []
+    for name, mod in report["modules"].items():
+        rows.append(
+            f"<tr><td>{html.escape(name)}</td><td>{mod.get('score', 0)}/100</td>"
+            f"<td>{html.escape(str(mod.get('grade', 'N/A')))}</td></tr>"
+        )
+    return (
+        "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+        f"<title>Security Posture: {target}</title></head><body>"
+        f"<h1>Passive Security Posture Report: {target}</h1>"
+        f"<p><strong>Overall Score:</strong> {report['overall_score']}/100 "
+        f"(Grade {html.escape(str(report['overall_grade']))})</p>"
+        "<table border='1' cellpadding='6' cellspacing='0'>"
+        "<tr><th>Module</th><th>Score</th><th>Grade</th></tr>"
+        + "".join(rows)
+        + "</table></body></html>"
+    )
+
+
 def _safe_run(fn, *args, **kwargs) -> dict:
     try:
         res = fn(*args, **kwargs)
@@ -103,11 +138,17 @@ def main() -> int:
     parser.add_argument("--wordpress", action="store_true", help="Include WordPress exposure checks")
     parser.add_argument("--timeout", type=int, default=8, help="HTTP timeout in seconds (default: 8)")
     parser.add_argument("--json", action="store_true", help="Output consolidated report as JSON")
+    parser.add_argument("--csv", action="store_true", help="Output consolidated report as CSV")
+    parser.add_argument("--html", action="store_true", help="Output consolidated report as HTML")
     args = parser.parse_args()
 
     report = run_full_audit(args.target, include_wp=args.wordpress, timeout=args.timeout)
     if args.json:
         print(json.dumps(report, indent=2, default=str))
+    elif args.csv:
+        print(format_csv_report(report))
+    elif args.html:
+        print(format_html_report(report))
     else:
         print(format_markdown_report(report))
     return 0

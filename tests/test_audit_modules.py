@@ -316,7 +316,12 @@ class TestWpExposureAuditor(unittest.TestCase):
         self.assertEqual(grade, "C")
 
 
-from recon.full_domain_audit import compute_overall_grade, format_markdown_report
+from recon.full_domain_audit import (
+    compute_overall_grade,
+    format_csv_report,
+    format_html_report,
+    format_markdown_report,
+)
 
 
 class TestFullDomainAudit(unittest.TestCase):
@@ -337,6 +342,21 @@ class TestFullDomainAudit(unittest.TestCase):
         })
         self.assertIn("# Passive Security Posture Report: `example.com`", md)
         self.assertIn("| `cors_security` | 100/100 | A |", md)
+
+    def test_format_csv_and_html_report(self):
+        sample = {
+            "target": "example.com",
+            "overall_score": 90,
+            "overall_grade": "A",
+            "modules": {"cors_security": {"score": 90, "grade": "A"}},
+        }
+        csv_out = format_csv_report(sample)
+        self.assertIn("target,module,score,grade", csv_out)
+        self.assertIn("example.com,cors_security,90,A", csv_out)
+
+        html_out = format_html_report(sample)
+        self.assertIn("<h1>Passive Security Posture Report: example.com</h1>", html_out)
+        self.assertIn("<td>cors_security</td><td>90/100</td><td>A</td>", html_out)
 
 
 if __name__ == "__main__":
