@@ -41,6 +41,7 @@ infosec-audit-tools/
 ├── tests/
 │   └── test_audit_modules.py              # Automated unit tests for parsers, validators, and risk scorers
 ├── wordpress/
+│   ├── wp_exposure_auditor.py             # Passive WordPress exposure auditor (xmlrpc, REST users, backups)
 │   ├── really_simple_security_detector.py # Passive security header audit and plugin version detection
 │   └── cve_2024_10924_poc.py              # Proof of Concept and remediation guide for CVE-2024-10924
 ├── requirements.txt                       # Project dependencies (aiohttp, requests)
