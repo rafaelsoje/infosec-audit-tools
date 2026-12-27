@@ -283,5 +283,38 @@ class TestCorsSecurityAuditor(unittest.TestCase):
         self.assertEqual(bad_grade, "F")
 
 
+from wordpress.wp_exposure_auditor import (
+    calculate_wp_score,
+    evaluate_wp_endpoint,
+    normalize_wp_url,
+)
+
+
+class TestWpExposureAuditor(unittest.TestCase):
+    def test_normalize_wp_url(self):
+        self.assertEqual(normalize_wp_url("example.com/"), "https://example.com")
+        self.assertEqual(normalize_wp_url("http://blog.example.com"), "http://blog.example.com")
+
+    def test_evaluate_wp_endpoint(self):
+        xmlrpc = evaluate_wp_endpoint("/xmlrpc.php", 405, "")
+        self.assertTrue(xmlrpc["exposed"])
+        self.assertEqual(xmlrpc["severity"], "MEDIUM")
+
+        users = evaluate_wp_endpoint("/wp-json/wp/v2/users", 200, '[{"id":1,"slug":"admin"}]')
+        self.assertTrue(users["exposed"])
+        self.assertEqual(users["severity"], "HIGH")
+
+        clean = evaluate_wp_endpoint("/readme.html", 404, "")
+        self.assertFalse(clean["exposed"])
+
+    def test_calculate_wp_score(self):
+        score, grade = calculate_wp_score([
+            {"exposed": True, "severity": "HIGH"},
+            {"exposed": True, "severity": "MEDIUM"},
+        ])
+        self.assertEqual(score, 55)
+        self.assertEqual(grade, "C")
+
+
 if __name__ == "__main__":
     unittest.main()
