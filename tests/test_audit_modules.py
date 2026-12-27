@@ -316,5 +316,28 @@ class TestWpExposureAuditor(unittest.TestCase):
         self.assertEqual(grade, "C")
 
 
+from recon.full_domain_audit import compute_overall_grade, format_markdown_report
+
+
+class TestFullDomainAudit(unittest.TestCase):
+    def test_compute_overall_grade(self):
+        self.assertEqual(compute_overall_grade([100, 80]), (90, "A"))
+        self.assertEqual(compute_overall_grade([60, 40]), (50, "C"))
+        self.assertEqual(compute_overall_grade([]), (0, "F"))
+
+    def test_format_markdown_report(self):
+        md = format_markdown_report({
+            "target": "example.com",
+            "overall_score": 85,
+            "overall_grade": "B",
+            "modules": {
+                "cors_security": {"score": 100, "grade": "A"},
+                "security_txt_robots": {"score": 70, "grade": "C"},
+            },
+        })
+        self.assertIn("# Passive Security Posture Report: `example.com`", md)
+        self.assertIn("| `cors_security` | 100/100 | A |", md)
+
+
 if __name__ == "__main__":
     unittest.main()

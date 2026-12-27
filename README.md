@@ -32,6 +32,7 @@ infosec-audit-tools/
 │   ├── dnssec_caa_auditor.py              # Passive DNSSEC, CAA & Zone Security posture auditor
 │   ├── security_txt_auditor.py            # RFC 9116 security.txt & robots.txt exposure auditor
 │   ├── cors_security_auditor.py           # CORS misconfiguration defensive auditor
+│   ├── full_domain_audit.py               # Consolidated passive domain audit orchestrator (Markdown/JSON)
 │   ├── domain_availability_checker.py     # Asynchronous RDAP and DNS lookup reconnaissance
 │   ├── email_security_auditor.py          # Defensive email security auditing (SPF, DMARC, DKIM, anti-spoofing)
 │   ├── http_security_headers_auditor.py   # Defensive HTTP security header auditing with OWASP scoring
