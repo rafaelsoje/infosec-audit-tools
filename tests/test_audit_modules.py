@@ -359,5 +359,14 @@ class TestFullDomainAudit(unittest.TestCase):
         self.assertIn("<td>cors_security</td><td>90/100</td><td>A</td>", html_out)
 
 
+from recon.ssl_tls_security_auditor import parse_target
+
+
+class TestSslTlsAuditor(unittest.TestCase):
+    def test_parse_target(self):
+        self.assertEqual(parse_target("example.com"), ("example.com", 443))
+        self.assertEqual(parse_target("https://example.com:8443/path"), ("example.com", 8443))
+
+
 if __name__ == "__main__":
     unittest.main()
